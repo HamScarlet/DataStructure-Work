@@ -13,7 +13,6 @@ include_directories(${PROJECT_SOURCE_DIR}/include
     ${PROJECT_SOURCE_DIR}/test)
 
 
-
 # 创建可执行文件目标 MyExecutable（源文件为 src/main.cpp）
 add_executable(MyExecutable main.cpp)
 
@@ -21,6 +20,7 @@ add_executable(MyExecutable main.cpp)
 target_sources(MyExecutable PRIVATE
     src/Sensor.cpp
     test/test.cpp
+    src/Map_model.cpp
 )
 
 

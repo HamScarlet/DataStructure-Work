@@ -7,7 +7,7 @@ RoundQueue::RoundQueue(void)
 {
 	rear = 0;
 	front = 0;
-	cout << "Queue has been inited" << endl;
+	clog << "Queue has been inited" << endl;
 }
 bool RoundQueue::voidQueue(void)
 {
@@ -22,7 +22,7 @@ bool RoundQueue::fullQueue(void)
 bool RoundQueue::EnQueue(datatype x)
 {
 	if(this->fullQueue()) {
-		cout << "入队失败" << endl;
+		cerr << "入队失败" << endl;
 		return false;
 	}
 	this->rear = (rear + 1)%BUFFER_LEN;
@@ -33,7 +33,7 @@ bool RoundQueue::EnQueue(datatype x)
 bool RoundQueue::DeQueue(datatype &x)
 {
 	if(this->voidQueue()) {
-		cout << "出队失败" << endl;
+		cerr << "出队失败" << endl;
 		return false;
 	}
 	this->front = (front + 1)%BUFFER_LEN;
@@ -44,7 +44,7 @@ bool RoundQueue::DeQueue(datatype &x)
 bool RoundQueue::GetFront(datatype &x)
 {
 	if(this->voidQueue()) {
-		cout << "空队列" << endl;
+		cerr << "空队列" << endl;
 		return false;
 	}
 	x = data_buffer[(front + 1)%BUFFER_LEN];

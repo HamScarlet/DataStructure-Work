@@ -1,7 +1,10 @@
 #include <iostream>
 #include "Sensor.h"
-#include "test.hpp"
+#include "test.h"
 #include <random>
+#include "Map_model.h"
+
+
 #ifdef __WIN32
 #include <cstdlib>
 #endif
@@ -10,8 +13,15 @@ using namespace std;
 
 long long tick = 0;
 
+#if(SENSOR_DEBUG)
 float SimData[BUFFER_LEN] = {0};
 RoundQueue test_queue;
+#endif
+
+#if MAP_DEBUG
+
+    Environmental_map env_map(4,4);
+#endif
 
 void test_init(void)
 {
@@ -19,6 +29,7 @@ void test_init(void)
     system("chcp 65001");
     #endif
 
+    #if(SENSOR_DEBUG)
     Generate_data();
     int i = 0;
     while(!test_queue.fullQueue())
@@ -27,12 +38,21 @@ void test_init(void)
         i++;
     }
     test_queue.Display();
+    #endif
+
+    #if MAP_DEBUG
+
+    #endif
+
+    cout << "初始化成功" << endl;
 }
 
 void test_loop(void)
 {
     if(clock() - tick > 1000)
     {
+
+        #if SENSOR_DEBUG
         datatype x ;
         test_queue.DeQueue(x);
         cout << "出队数据" <<x << endl;
@@ -40,9 +60,30 @@ void test_loop(void)
         test_queue.EnQueue(x);
         test_queue.Display();
         tick = clock();
+        #endif
+
+
     }
+
+    #if MAP_DEBUG
+
+    
+    int x, y, state;
+    cout << "Enter x y state (state: 0=unknown, 1=occupied, 2=free): ";
+    if (cin >> x >> y >> state)
+    {
+        env_map.input_data(x, y, state);
+        env_map.Display();
+    }
+    else
+    {
+        cerr << "Invalid input. Enter three integers separated by spaces, for example: 1 2 0" << endl;
+    }
+    
+    #endif
 }
 
+#if SENSOR_DEBUG
 void Generate_data(void)
 {
     cout << "仿真数据： " << endl;
@@ -54,3 +95,4 @@ void Generate_data(void)
     }
     cout << endl;
 }
+#endif
