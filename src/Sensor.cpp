@@ -22,8 +22,11 @@ bool RoundQueue::fullQueue(void)
 bool RoundQueue::EnQueue(datatype x)
 {
 	if(this->fullQueue()) {
-		cerr << "入队失败" << endl;
-		return false;
+		clog << "队列已满，数据被覆盖" << endl;
+		this->rear = (rear + 1)%BUFFER_LEN;
+		data_buffer[rear] = x;
+		this->front++;
+		return true;
 	}
 	this->rear = (rear + 1)%BUFFER_LEN;
 	data_buffer[rear] = x;

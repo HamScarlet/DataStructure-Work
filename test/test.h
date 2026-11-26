@@ -2,7 +2,8 @@
 #define __TEST_H
 
 #define SENSOR_DEBUG    0
-#define MAP_DEBUG       1
+#define MAP_DEBUG       0
+#define DECISION_DEBUG  1
 
 void test_init(void);
 void test_loop(void);

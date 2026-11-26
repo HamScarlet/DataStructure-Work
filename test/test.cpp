@@ -3,6 +3,7 @@
 #include "test.h"
 #include <random>
 #include "Map_model.h"
+#include "Decision.h"
 
 
 #ifdef __WIN32
@@ -19,8 +20,11 @@ RoundQueue test_queue;
 #endif
 
 #if MAP_DEBUG
+Environmental_map env_map(4,4);
+#endif
 
-    Environmental_map env_map(4,4);
+#if DECISION_DEBUG
+Decision_tree decision;
 #endif
 
 void test_init(void)
@@ -66,8 +70,6 @@ void test_loop(void)
     }
 
     #if MAP_DEBUG
-
-    
     int x, y, state;
     cout << "Enter x y state (state: 0=unknown, 1=occupied, 2=free): ";
     if (cin >> x >> y >> state)
@@ -79,7 +81,11 @@ void test_loop(void)
     {
         cerr << "Invalid input. Enter three integers separated by spaces, for example: 1 2 0" << endl;
     }
-    
+    #endif
+
+    #if DECISION_DEBUG
+    decision.Make_decision();
+    cout << "完成决断" << endl;
     #endif
 }
 

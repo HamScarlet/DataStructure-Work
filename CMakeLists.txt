@@ -21,6 +21,7 @@ target_sources(MyExecutable PRIVATE
     src/Sensor.cpp
     test/test.cpp
     src/Map_model.cpp
+    src/Decision.cpp
 )
 
 
