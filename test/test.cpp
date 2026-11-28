@@ -4,6 +4,7 @@
 #include <random>
 #include "Map_model.h"
 #include "Decision.h"
+#include "DataLocation.h"
 
 
 #ifdef __WIN32
@@ -25,6 +26,10 @@ Environmental_map env_map(4,4);
 
 #if DECISION_DEBUG
 Decision_tree decision;
+#endif
+
+#if LOCATION_DEBUG
+DataLocation location;
 #endif
 
 void test_init(void)
@@ -86,6 +91,17 @@ void test_loop(void)
     #if DECISION_DEBUG
     decision.Make_decision();
     cout << "完成决断" << endl;
+    #endif
+
+    #if LOCATION_DEBUG
+    LANDMARK landmark;
+    cin >> landmark.name >> landmark.hight;
+    location.Add_node(landmark);
+    string key;
+    cin >> key;
+
+    landmark = location.Find_node(key);
+    location.display(landmark);
     #endif
 }
 

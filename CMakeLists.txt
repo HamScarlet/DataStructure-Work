@@ -22,6 +22,7 @@ target_sources(MyExecutable PRIVATE
     test/test.cpp
     src/Map_model.cpp
     src/Decision.cpp
+    src/DataLocation.cpp
 )
 
 
