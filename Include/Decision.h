@@ -1,6 +1,8 @@
 #ifndef __DECISION_H
 #define __DECISION_H
 
+#include "Sensor.h"
+
 typedef enum{
     //决策
     TURN_LEFT,
@@ -41,6 +43,33 @@ class Decision_tree{
     TREE_ITEM Make_decision(void);
     void show_tree(void);
     TREE_ITEM Check_condition(bitree *condition);
+};
+
+class KD_Tree{
+    typedef struct tree_node{
+        RADAR data;
+        struct tree_node *lchild,*rchild;
+    }node;
+
+    typedef struct data_node{
+        RADAR data;
+        struct data_node *next;
+    }Link;
+
+    typedef struct {
+        RADAR center;
+        int num;
+        Link *head;
+    }Object;
+
+    node *root;
+
+    public:
+    KD_Tree();
+    void Add_data(RADAR);
+    //设置阈值，最小距离大于阈值则判定为新的障碍物
+    //求距离最近的n个点
+    //求n个点的最多归属
 };
 
 #endif

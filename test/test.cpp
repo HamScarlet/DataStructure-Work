@@ -18,6 +18,7 @@ long long tick = 0;
 #if(SENSOR_DEBUG)
 float SimData[BUFFER_LEN] = {0};
 RoundQueue test_queue;
+HistoryTrajectory history_trajectory;
 #endif
 
 #if MAP_DEBUG
@@ -65,13 +66,13 @@ void test_loop(void)
         datatype x ;
         test_queue.DeQueue(x);
         cout << "出队数据" <<x << endl;
+        history_trajectory.insert_data(x);
+        history_trajectory.display_history_trajectory();
         x++;
         test_queue.EnQueue(x);
         test_queue.Display();
         tick = clock();
         #endif
-
-
     }
 
     #if MAP_DEBUG

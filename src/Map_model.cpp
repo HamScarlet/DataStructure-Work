@@ -43,7 +43,7 @@ inline bool Environmental_map::Delete_map(GRID_STATE** discard_map, int x, int)
     return true;
 }
 
-Environmental_map::Environmental_map(int x, int y)
+Environmental_map::Environmental_map(int x = 4, int y = 4)
 {
     map = Generate_map(x, y);
     x_size = map ? x : 0;
@@ -149,4 +149,23 @@ void Environmental_map::input_data(int x, int y, int state)
         return;
     }
     Write_map(x, y, grid_state);
+}
+
+
+Multiply_building::Multiply_building()
+{
+    story = 1;
+}
+
+
+int Multiply_building::switch_floor(int f)
+{
+    if(checked_story[f-1] == false) 
+    {
+        //floor[f-1] = &Environmental_map();
+        checked_story[f-1] == true;
+    }
+    story = f;
+    clog << "已到达" << story << "层" << endl;
+    return story;
 }

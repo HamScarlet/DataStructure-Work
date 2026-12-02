@@ -1,12 +1,23 @@
 #pragma once
 
+#include <ctime>
+
 #define BUFFER_LEN		10
+#define MAX_DISTORY_DATA	1024
 typedef float datatype;
+
+typedef struct{
+	float x,y,z;
+}LOCATION_DATA;
+
+typedef struct{
+	float x,y;
+}RADAR;
 
 class RoundQueue
 {
 	private:
-	float data_buffer[BUFFER_LEN] = {0};
+	RADAR data_buffer[BUFFER_LEN] = {0};
 	int rear,front;
 	int max_queue_len = BUFFER_LEN - 1;
 
@@ -14,15 +25,35 @@ class RoundQueue
 	RoundQueue(void);
 	bool voidQueue(void);
 	bool fullQueue(void);
-	bool EnQueue(datatype x);
-	bool DeQueue(datatype &x);
-	bool GetFront(datatype &x);
+	bool EnQueue(RADAR x);
+	bool DeQueue(RADAR &x);
+	bool GetFront(RADAR &x);
 	void Display(void);
 	int Len(void);
+};
+
+class HistoryTrajectory
+{
+
+	typedef struct dual_linkList
+	{
+		time_t time;
+		datatype data;
+		struct dual_linkList *pre,*succ;
+ 	}DUAL_LIST;
+
+	DUAL_LIST *head,*rear;
+	int len;
+
+	public:
+	HistoryTrajectory();
+	bool insert_data(datatype);
+	void display_history_trajectory(void);
 };
 
 class Sensor
 {
 	class RoundQueue Sensor_queue;
+	class HistoryTrajectory history_trajectory;
 };
 

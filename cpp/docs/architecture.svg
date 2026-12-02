@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6b7f"/>
+    </marker>
+    <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2f6fa8"/>
+    </marker>
+    <marker id="arrR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#a8452f"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+  <text x="32" y="40" font-size="21" font-weight="bold" fill="#1d2b3a">rosmaster C++ 客户端 · 线程与数据流</text>
+  <text x="32" y="63" font-size="12" fill="#5b6b7f">架构对齐 Python 版 rosmaster-client 0.3.0　·　常驻线程 3 条　·　跨线程交接点 5 个</text>
+
+  <!-- ══════════ ① 用户主线程 ══════════ -->
+  <rect x="24" y="80" width="1232" height="212" rx="10" fill="#eef4fb" stroke="#b7cce6" stroke-width="1.5"/>
+  <rect x="36" y="90" width="196" height="26" rx="13" fill="#2f6fa8"/>
+  <text x="46" y="108" font-size="13" font-weight="bold" fill="#ffffff">① 用户主线程</text>
+  <text x="244" y="108" font-size="11" fill="#4a6b8f">你的代码；库不建线程，只在 get_transform 时阻塞你</text>
+
+  <rect x="56" y="126" width="290" height="80" rx="6" fill="#ffffff" stroke="#8fa8c4"/>
+  <text x="201" y="149" font-size="13" font-weight="bold" fill="#1d2b3a" text-anchor="middle">用户建图循环</text>
+  <text x="201" y="169" font-size="11" fill="#3d4d5c" text-anchor="middle">get_laser_frame / get_odom_pose</text>
+  <text x="201" y="186" font-size="11" fill="#3d4d5c" text-anchor="middle">send_vel_cmd / grid.set / grid.save</text>
+
+  <rect x="376" y="126" width="250" height="80" rx="6" fill="#ffffff" stroke="#8fa8c4"/>
+  <text x="501" y="149" font-size="13" font-weight="bold" fill="#1d2b3a" text-anchor="middle">rosmaster::GridMap</text>
+  <text x="501" y="169" font-size="11" fill="#3d4d5c" text-anchor="middle">get / set / save / load</text>
+  <text x="501" y="186" font-size="11" fill="#3d4d5c" text-anchor="middle">内部值 −1 / 0..100</text>
+
+  <rect x="656" y="126" width="270" height="80" rx="6" fill="#ffffff" stroke="#8fa8c4"/>
+  <text x="791" y="149" font-size="13" font-weight="bold" fill="#1d2b3a" text-anchor="middle">rosmaster::MapView</text>
+  <text x="791" y="169" font-size="11" fill="#3d4d5c" text-anchor="middle">create / update / close</text>
+  <text x="791" y="186" font-size="11" fill="#3d4d5c" text-anchor="middle">句柄在 ①，渲染在 ③</text>
+
+  <rect x="956" y="126" width="286" height="80" rx="6" fill="#f7f9fb" stroke="#c3d0dd" stroke-dasharray="4 3"/>
+  <text x="1099" y="146" font-size="11" font-weight="bold" fill="#5b6b7f" text-anchor="middle">用户只需要认识 3 个类</text>
+  <text x="1099" y="166" font-size="11" fill="#5b6b7f" text-anchor="middle">Car · GridMap · MapView</text>
+  <text x="1099" y="184" font-size="11" fill="#5b6b7f" text-anchor="middle">外加三个只读帧结构体</text>
+
+  <rect x="56" y="222" width="400" height="58" rx="6" fill="#ffffff" stroke="#4a7fb5" stroke-width="2"/>
+  <text x="256" y="243" font-size="13" font-weight="bold" fill="#1d2b3a" text-anchor="middle">rosmaster::Car　（唯一入口 · RAII · pimpl）</text>
+  <text x="256" y="261" font-size="10" fill="#3d4d5c" text-anchor="middle">try_connect / try_reconnect / terminate　·　send_vel_cmd / stop</text>
+  <text x="256" y="274" font-size="10" fill="#3d4d5c" text-anchor="middle">get_odom_pose / get_laser_frame / get_imu_frame / get_transform</text>
+
+  <rect x="956" y="222" width="286" height="58" rx="6" fill="#fdf0ec" stroke="#d9a08c"/>
+  <text x="1099" y="241" font-size="11" font-weight="bold" fill="#8a3a22" text-anchor="middle">get_transform 会阻塞</text>
+  <text x="1099" y="258" font-size="10.5" fill="#8a3a22" text-anchor="middle">服务往返，最长等 2 秒</text>
+  <text x="1099" y="273" font-size="10.5" fill="#8a3a22" text-anchor="middle">别放进 20 Hz 以上的循环</text>
+
+  <!-- ① 内部箭头 -->
+  <line x1="346" y1="146" x2="374" y2="146" stroke="#5b6b7f" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="360" y="138" font-size="9" fill="#5b6b7f" text-anchor="middle">set</text>
+  <line x1="626" y1="146" x2="654" y2="146" stroke="#5b6b7f" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="640" y="138" font-size="9" fill="#5b6b7f" text-anchor="middle">传入</text>
+  <line x1="200" y1="206" x2="200" y2="220" stroke="#5b6b7f" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="209" y="217" font-size="9" fill="#5b6b7f">调用</text>
+
+  <!-- ══════════ 共享状态层 ══════════ -->
+  <rect x="24" y="308" width="856" height="162" rx="10" fill="#fffbe8" stroke="#d9c06a" stroke-width="1.5" stroke-dasharray="7 4"/>
+  <rect x="36" y="318" width="286" height="24" rx="12" fill="#c9a227"/>
+  <text x="46" y="335" font-size="12" font-weight="bold" fill="#ffffff">共享状态层（不是线程，是加锁的交接点）</text>
+
+  <rect x="56" y="352" width="280" height="106" rx="6" fill="#fff6cc" stroke="#c9a227" stroke-width="1.6"/>
+  <text x="196" y="373" font-size="12.5" font-weight="bold" fill="#6b5310" text-anchor="middle">Mailbox&lt;T&gt; ×3（私有）</text>
+  <text x="196" y="393" font-size="10.5" fill="#5c4a13" text-anchor="middle">LaserFrame / ImuFrame / OdomPose</text>
+  <text x="196" y="410" font-size="10.5" fill="#5c4a13" text-anchor="middle">只保留最新一帧</text>
+  <text x="196" y="427" font-size="10.5" fill="#5c4a13" text-anchor="middle">雷达/IMU 读走即清空，odom 不清</text>
+  <text x="196" y="447" font-size="10" font-style="italic" fill="#8a7420" text-anchor="middle">每块一把 mutex</text>
+
+  <rect x="350" y="352" width="220" height="106" rx="6" fill="#fff6cc" stroke="#c9a227" stroke-width="1.6"/>
+  <text x="460" y="373" font-size="12.5" font-weight="bold" fill="#6b5310" text-anchor="middle">PendingCalls（私有）</text>
+  <text x="460" y="393" font-size="10.5" fill="#5c4a13" text-anchor="middle">id → 一次服务请求</text>
+  <text x="460" y="410" font-size="10.5" fill="#5c4a13" text-anchor="middle">get_transform 在这里等</text>
+  <text x="460" y="427" font-size="10.5" fill="#5c4a13" text-anchor="middle">回调线程按 id 唤醒它</text>
+  <text x="460" y="447" font-size="10" font-style="italic" fill="#8a7420" text-anchor="middle">mutex + condition_variable</text>
+
+  <rect x="584" y="352" width="272" height="106" rx="6" fill="#fff6cc" stroke="#c9a227" stroke-width="1.6"/>
+  <text x="720" y="373" font-size="12.5" font-weight="bold" fill="#6b5310" text-anchor="middle">MapView::ViewState（私有）</text>
+  <text x="720" y="393" font-size="10.5" fill="#5c4a13" text-anchor="middle">待显示栅格快照</text>
+  <text x="720" y="410" font-size="10.5" fill="#5c4a13" text-anchor="middle">quit 标志 + 唤醒</text>
+  <text x="720" y="427" font-size="10.5" fill="#5c4a13" text-anchor="middle">update() 只写这里，不碰 GL</text>
+  <text x="720" y="447" font-size="10" font-style="italic" fill="#8a7420" text-anchor="middle">mutex + condition_variable</text>
+
+  <!-- ① → 共享层 -->
+  <line x1="120" y1="280" x2="120" y2="350" stroke="#5b6b7f" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="130" y="318" font-size="9.5" fill="#5b6b7f">get / peek</text>
+  <line x1="300" y1="280" x2="300" y2="350" stroke="#5b6b7f" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="310" y="318" font-size="9.5" fill="#5b6b7f">注册 id</text>
+  <line x1="780" y1="206" x2="780" y2="350" stroke="#2f6fa8" stroke-width="1.8" marker-end="url(#arrB)"/>
+  <text x="790" y="272" font-size="10" fill="#2f6fa8">update(grid)</text>
+  <text x="790" y="286" font-size="10" fill="#2f6fa8">拷贝 + notify</text>
+
+  <!-- 阻塞等待标注 -->
+  <path d="M 460 458 L 460 470 L 700 470 L 700 458" fill="none" stroke="#a8452f" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="580" y="486" font-size="9.5" fill="#a8452f" text-anchor="middle">① 等待期间 ③ 照常刷新，窗口不会假死</text>
+
+  <!-- ══════════ ② 回调线程 ══════════ -->
+  <rect x="24" y="496" width="856" height="144" rx="10" fill="#fdf3e7" stroke="#e6c9a8" stroke-width="1.5"/>
+  <rect x="36" y="506" width="196" height="26" rx="13" fill="#a86a2f"/>
+  <text x="46" y="524" font-size="13" font-weight="bold" fill="#ffffff">② 回调线程</text>
+  <text x="244" y="524" font-size="11" fill="#8a5a2b">IXWebSocket 内部线程 · try_connect 时创建，连接关闭时 join</text>
+
+  <rect x="56" y="542" width="250" height="86" rx="6" fill="#ffffff" stroke="#c99a6a"/>
+  <text x="181" y="564" font-size="12.5" font-weight="bold" fill="#1d2b3a" text-anchor="middle">CarObject::on_message()</text>
+  <text x="181" y="583" font-size="10.5" fill="#3d4d5c" text-anchor="middle">JSON 清洗 → 解析</text>
+  <text x="181" y="600" font-size="10.5" fill="#3d4d5c" text-anchor="middle">写 Mailbox / 唤醒 PendingCalls</text>
+  <text x="181" y="618" font-size="10" font-style="italic" fill="#8a5a2b" text-anchor="middle">绝不回调用户代码</text>
+
+  <rect x="340" y="542" width="220" height="86" rx="6" fill="#ffffff" stroke="#c99a6a"/>
+  <text x="450" y="564" font-size="12.5" font-weight="bold" fill="#1d2b3a" text-anchor="middle">IXWebSocket 事件循环</text>
+  <text x="450" y="583" font-size="10.5" fill="#3d4d5c" text-anchor="middle">收发 ws 文本帧</text>
+  <text x="450" y="600" font-size="10.5" fill="#3d4d5c" text-anchor="middle">send() 线程安全</text>
+  <text x="450" y="618" font-size="10" font-style="italic" fill="#8a5a2b" text-anchor="middle">每连接一条</text>
+
+  <rect x="612" y="530" width="250" height="110" rx="6" fill="#f4f4f4" stroke="#8a8a8a" stroke-dasharray="5 4"/>
+  <text x="737" y="552" font-size="12" font-weight="bold" fill="#4a4a4a" text-anchor="middle">远端 rosbridge_websocket</text>
+  <text x="737" y="572" font-size="10.5" fill="#555555" text-anchor="middle">192.168.143.128 : 9090</text>
+  <text x="737" y="591" font-size="10.5" fill="#555555" text-anchor="middle">subscribe /scan /odom /imu/data</text>
+  <text x="737" y="609" font-size="10.5" fill="#555555" text-anchor="middle">advertise+publish /cmd_vel</text>
+  <text x="737" y="630" font-size="10.5" fill="#8a3a22" text-anchor="middle">call_service /lookup_transform</text>
+
+  <!-- ② 内部与出网 -->
+  <line x1="340" y1="585" x2="308" y2="585" stroke="#5b6b7f" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="324" y="577" font-size="9" fill="#5b6b7f" text-anchor="middle">onMessage</text>
+  <line x1="560" y1="585" x2="610" y2="585" stroke="#5b6b7f" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="585" y="577" font-size="9" fill="#5b6b7f" text-anchor="middle">ws://</text>
+
+  <!-- ② → 共享层 -->
+  <polyline points="150,542 150,486 120,486 120,460" fill="none" stroke="#5b6b7f" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="160" y="500" font-size="9.5" fill="#5b6b7f">put(帧)</text>
+  <line x1="300" y1="542" x2="300" y2="460" stroke="#a8452f" stroke-width="1.6" marker-end="url(#arrR)"/>
+  <text x="310" y="500" font-size="9.5" fill="#a8452f">唤醒(id)</text>
+
+  <!-- ══════════ ③ 渲染线程 ══════════ -->
+  <rect x="900" y="308" width="356" height="332" rx="10" fill="#eef8ef" stroke="#b3d6b8" stroke-width="1.5"/>
+  <rect x="912" y="318" width="196" height="26" rx="13" fill="#2c6b39"/>
+  <text x="922" y="336" font-size="13" font-weight="bold" fill="#ffffff">③ 渲染线程</text>
+  <text x="1118" y="336" font-size="11" fill="#3f7a4c">每个 MapView 一条</text>
+
+  <rect x="916" y="356" width="324" height="124" rx="6" fill="#ffffff" stroke="#7fb389"/>
+  <text x="1078" y="379" font-size="12.5" font-weight="bold" fill="#1d2b3a" text-anchor="middle">渲染循环（vsync，约 60 fps）</text>
+  <text x="1078" y="401" font-size="10.5" fill="#3d4d5c" text-anchor="middle">glfwPollEvents()　→ 窗口永远能拖</text>
+  <text x="1078" y="420" font-size="10.5" fill="#3d4d5c" text-anchor="middle">取 ViewState 快照 → 转 RGBA 纹理</text>
+  <text x="1078" y="439" font-size="10.5" fill="#3d4d5c" text-anchor="middle">ImGui 画窗口 → glfwSwapBuffers()</text>
+  <text x="1078" y="462" font-size="10" font-style="italic" fill="#3f7a4c" text-anchor="middle">全进程唯一的 GL 调用者</text>
+
+  <rect x="916" y="498" width="324" height="124" rx="6" fill="#ffffff" stroke="#7fb389"/>
+  <text x="1078" y="521" font-size="12.5" font-weight="bold" fill="#1d2b3a" text-anchor="middle">只属于 ③ 的对象</text>
+  <text x="1078" y="543" font-size="10.5" fill="#3d4d5c" text-anchor="middle">GLFW window · GL context</text>
+  <text x="1078" y="562" font-size="10.5" fill="#3d4d5c" text-anchor="middle">ImGui context · 中文字体图集</text>
+  <text x="1078" y="581" font-size="10.5" fill="#3d4d5c" text-anchor="middle">RGBA 纹理</text>
+  <text x="1078" y="604" font-size="10" font-style="italic" fill="#3f7a4c" text-anchor="middle">create() 建、析构按相反顺序销毁</text>
+
+  <!-- 共享层 → ③ -->
+  <line x1="856" y1="405" x2="914" y2="405" stroke="#2f6fa8" stroke-width="1.8" marker-end="url(#arrB)"/>
+  <text x="885" y="397" font-size="9.5" fill="#2f6fa8" text-anchor="middle">取快照</text>
+
+  <!-- ══════════ 图例 ══════════ -->
+  <line x1="32" y1="666" x2="72" y2="666" stroke="#5b6b7f" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="80" y="670" font-size="11" fill="#3d4d5c">数据方向</text>
+  <line x1="176" y1="666" x2="216" y2="666" stroke="#a8452f" stroke-width="1.8" marker-end="url(#arrR)"/>
+  <text x="224" y="670" font-size="11" fill="#3d4d5c">服务往返 / 唤醒</text>
+
+  <rect x="386" y="657" width="24" height="16" rx="3" fill="#fff6cc" stroke="#c9a227"/>
+  <text x="418" y="670" font-size="11" fill="#3d4d5c">跨线程共享状态</text>
+
+  <rect x="566" y="657" width="24" height="16" rx="3" fill="#f4f4f4" stroke="#8a8a8a" stroke-dasharray="4 3"/>
+  <text x="598" y="670" font-size="11" fill="#3d4d5c">不在本进程</text>
+
+  <text x="726" y="670" font-size="11" fill="#3d4d5c">线程之间只通过这些加锁对象交接，其它一概不共享</text>
+
+  <text x="32" y="700" font-size="10.5" fill="#7a8794">注：IXWebSocket 启用异步 DNS 时会临时再起一条解析线程，不参与数据流；BUILD_VIEW=OFF 时 ③ 不存在，整个库只剩 ①②。</text>
+</svg>

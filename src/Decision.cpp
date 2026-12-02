@@ -1,6 +1,7 @@
 #include "Decision.h"
 #include "test.h"
 #include <iostream>
+//#include <matplotlibcpp.h>
 
 using namespace std;
 
@@ -130,4 +131,60 @@ TREE_ITEM Decision_tree::Make_decision(void)
         #endif
     }
     return decision;
+}
+
+KD_Tree::KD_Tree(void)
+{
+    root = nullptr;
+}
+
+void KD_Tree::Add_data(RADAR data)
+{
+    if(root == nullptr)
+    {
+        root = new node;
+        root->data = data;
+        root->lchild = nullptr;
+        root->rchild = nullptr;
+        return;
+    }
+
+    node *p = root,*q;
+    int tag = 1;
+    int flag = 0;
+    while(p)
+    {
+        float feature_data = (tag == 1)? data.x:data.y;
+        float featuer_cmp = (tag == 1)? p->data.x:p->data.y;
+
+        q = p;
+
+        if(feature_data < featuer_cmp)
+        {
+            p = p->lchild;
+            flag = 1;
+        }
+        else{
+            p = p->rchild;
+            flag = 2;
+        }
+
+        tag = -tag;
+    }
+
+    if(flag == 1)
+    {
+        q->lchild = new node;
+        p = q->lchild;
+    }
+    else{
+        q->rchild = new node;
+        p = q->rchild;
+    }
+
+    p->data = data;
+    p->lchild = nullptr;
+    p->rchild = nullptr;
+
+    return;
 }
