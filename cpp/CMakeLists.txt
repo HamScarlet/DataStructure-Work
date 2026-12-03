@@ -28,6 +28,7 @@ set(IXWEBSOCKET_INSTALL FALSE   CACHE BOOL "" FORCE)
 FetchContent_Declare(ixwebsocket
     GIT_REPOSITORY "https://github.com/machinezone/IXWebSocket.git"
     GIT_TAG v13.0.0
+    GIT_SHALLOW TRUE
 )
 
 # nlohmann_json
@@ -37,6 +38,7 @@ set(JSON_Install     OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(nlohmann_json
     GIT_REPOSITORY "https://github.com/nlohmann/json.git"
     GIT_TAG v3.12.0
+    GIT_SHALLOW TRUE
 )
 
 FetchContent_MakeAvailable(ixwebsocket nlohmann_json)
@@ -99,10 +101,12 @@ if (BUILD_VIEW)
     FetchContent_Declare(glfw
         GIT_REPOSITORY "https://github.com/glfw/glfw.git"
         GIT_TAG 3.4
+        GIT_SHALLOW TRUE
     )
     FetchContent_Declare(imgui
         GIT_REPOSITORY "https://github.com/ocornut/imgui.git"
         GIT_TAG v1.91.8
+        GIT_SHALLOW TRUE
     )
     # glfw 带 CMakeLists；imgui 没有，MakeAvailable 只负责把源码拉下来
     FetchContent_MakeAvailable(glfw imgui)
