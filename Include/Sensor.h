@@ -28,6 +28,7 @@ class RoundQueue
 	bool EnQueue(RADAR x);
 	bool DeQueue(RADAR &x);
 	bool GetFront(RADAR &x);
+	bool GetMinX(float &x) const;
 	void Display(void);
 	int Len(void);
 };

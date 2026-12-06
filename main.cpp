@@ -1,28 +1,41 @@
 #include <chrono>
+#include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include <thread>
-#include <cstdlib>
+#include <utility>
+#include <vector>
 
+#include "Decision.h"
+#include "Map_model.h"
+#include "RobotTuning.h"
+#include "Sensor.h"
 #include <rosmaster/car.h>
 #include <rosmaster/mapView.h>
 
 namespace {
 
-constexpr int kMapSize = 200;
-constexpr double kResolution = 0.05;
-constexpr double kMapHalfSizeMeters = kMapSize * kResolution / 2.0;
-
 bool world_to_cell(double world_x, double world_y,
                    double origin_x, double origin_y,
                    int& cell_x, int& cell_y) {
-    cell_x = static_cast<int>(std::floor((world_x - origin_x) / kResolution));
-    cell_y = static_cast<int>(std::floor((world_y - origin_y) / kResolution));
-    return cell_x >= 0 && cell_x < kMapSize && cell_y >= 0 && cell_y < kMapSize;
+    cell_x = static_cast<int>(std::floor((world_x - origin_x) / ROBOT_MAP_RESOLUTION_M));
+    cell_y = static_cast<int>(std::floor((world_y - origin_y) / ROBOT_MAP_RESOLUTION_M));
+    return cell_x >= 0 && cell_x < ROBOT_MAP_SIZE_CELLS &&
+           cell_y >= 0 && cell_y < ROBOT_MAP_SIZE_CELLS;
 }
 
-void trace_scan(rosmaster::GridMap& grid,
+bool set_local_cell(Environmental_map& map, int x, int y, int state) {
+    if (x < 0 || x >= ROBOT_MAP_SIZE_CELLS ||
+        y < 0 || y >= ROBOT_MAP_SIZE_CELLS) {
+        return false;
+    }
+    map.input_data(x, y, state);
+    return true;
+}
+
+void trace_scan(Environmental_map& map,
                 const rosmaster::LaserFrame& scan,
                 const rosmaster::OdomPose& pose,
                 const rosmaster::Transform& laser_to_base,
@@ -66,7 +79,7 @@ void trace_scan(rosmaster::GridMap& grid,
         int error = dx + dy;
 
         while (x != end_x || y != end_y) {
-            grid.set(x, y, rosmaster::GridMap::FREE);
+            set_local_cell(map, x, y, 2);  // free
             const int doubled_error = 2 * error;
             if (doubled_error >= dy) {
                 error += dy;
@@ -77,18 +90,66 @@ void trace_scan(rosmaster::GridMap& grid,
                 y += sy;
             }
         }
-        grid.set(end_x, end_y, rosmaster::GridMap::OCCUPIED);
+        set_local_cell(map, end_x, end_y, 1);  // occupied
     }
 }
 
-bool wait_for_first_odom(rosmaster::Car& car, rosmaster::OdomPose& pose) {
-    for (int attempt = 0; attempt < 40; ++attempt) {
-        if (car.get_odom_pose(pose) == rosmaster::ResponseCode::Success) {
+void copy_local_map(Environmental_map& local_map, rosmaster::GridMap& display_map) {
+    for (int y = 0; y < ROBOT_MAP_SIZE_CELLS; ++y) {
+        for (int x = 0; x < ROBOT_MAP_SIZE_CELLS; ++x) {
+            const int state = local_map.Read_state(x, y);
+            const auto value = state == 1 ? rosmaster::GridMap::OCCUPIED
+                             : state == 2 ? rosmaster::GridMap::FREE
+                                          : rosmaster::GridMap::UNKNOWN;
+            display_map.set(x, y, value);
+        }
+    }
+}
+
+std::vector<RADAR> scan_points_in_base(const rosmaster::LaserFrame& scan,
+                                       const rosmaster::Transform& laser_to_base) {
+    std::vector<RADAR> points;
+    points.reserve(scan.ranges.size());
+    for (std::size_t i = 0; i < scan.ranges.size(); ++i) {
+        const double range = scan.ranges[i];
+        // LaserScan commonly uses +infinity for a beam with no return inside
+        // its range. Keep that beam at range_max so an open corridor is not
+        // mistaken for missing front coverage (which makes the planner stop).
+        const double measured_range = std::isinf(range) && range > 0.0
+            ? scan.range_max : range;
+        if (!std::isfinite(measured_range) || measured_range < scan.range_min ||
+            measured_range > scan.range_max) {
+            continue;
+        }
+
+        const double angle = scan.angle_at(i);
+        const rosmaster::Vector3 point_laser{
+            measured_range * std::cos(angle), measured_range * std::sin(angle), 0.0};
+        const rosmaster::Vector3 point_base = laser_to_base.apply(point_laser);
+        points.push_back(RADAR{static_cast<float>(point_base.x),
+                               static_cast<float>(point_base.y)});
+    }
+    return points;
+}
+
+bool get_first_data(rosmaster::Car& car,
+                    rosmaster::OdomPose& pose,
+                    rosmaster::LaserFrame& scan) {
+    for (int attempt = 0; attempt < ROBOT_INITIAL_DATA_WAIT_ATTEMPTS; ++attempt) {
+        const bool got_pose = car.get_odom_pose(pose) == rosmaster::ResponseCode::Success;
+        const bool got_scan = car.get_laser_frame(scan) == rosmaster::ResponseCode::Success;
+        if (got_pose && got_scan) {
             return true;
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        std::this_thread::sleep_for(
+            std::chrono::milliseconds(ROBOT_INITIAL_DATA_WAIT_MS));
     }
     return false;
+}
+
+double steady_seconds_now() {
+    return std::chrono::duration<double>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
 }  // namespace
@@ -96,12 +157,12 @@ bool wait_for_first_odom(rosmaster::Car& car, rosmaster::OdomPose& pose) {
 int main(int argc, char** argv) {
     const std::string ip = argc > 1 ? argv[1] : "192.168.51.129";
 
-    #ifdef __WIN32
-    system("chcp 65001");
-    #endif
+#ifdef _WIN32
+    std::system("chcp 65001");
+#endif
 
     std::string view_error;
-    auto view = rosmaster::MapView::create("ROSMASTER 最小系统链", &view_error);
+    auto view = rosmaster::MapView::create("ROSMASTER 连续避障建图", &view_error);
     if (!view) {
         std::cerr << "创建地图窗口失败：" << view_error << '\n';
         return 1;
@@ -112,11 +173,12 @@ int main(int argc, char** argv) {
         std::cerr << "连接失败：" << car.last_error() << '\n';
         return 1;
     }
-    std::cout << car.diagnose_text();
 
     rosmaster::OdomPose start_pose{};
-    if (!wait_for_first_odom(car, start_pose)) {
-        std::cerr << "2 秒内没有收到 /odom：" << car.last_error() << '\n';
+    rosmaster::LaserFrame latest_scan{};
+    if (!get_first_data(car, start_pose, latest_scan)) {
+        std::cerr << "2 秒内未能同时收到 /odom 和 /scan：" << car.last_error() << '\n';
+        car.stop();
         car.terminate();
         return 1;
     }
@@ -126,43 +188,51 @@ int main(int argc, char** argv) {
                           rosmaster::FrameId::LaserLink,
                           laser_to_base) != rosmaster::ResponseCode::Success) {
         std::cerr << "查询雷达到车体的坐标变换失败：" << car.last_error() << '\n';
+        car.stop();
         car.terminate();
         return 1;
     }
 
-    rosmaster::GridMap grid(kMapSize, kMapSize, kResolution);
-    const double origin_x = start_pose.position.x - kMapHalfSizeMeters;
-    const double origin_y = start_pose.position.y - kMapHalfSizeMeters;
+    Environmental_map local_map(ROBOT_MAP_SIZE_CELLS, ROBOT_MAP_SIZE_CELLS);
+    rosmaster::GridMap display_map(ROBOT_MAP_SIZE_CELLS, ROBOT_MAP_SIZE_CELLS,
+                                  ROBOT_MAP_RESOLUTION_M);
+    const double map_half_size = ROBOT_MAP_SIZE_CELLS * ROBOT_MAP_RESOLUTION_M / 2.0;
+    const double origin_x = start_pose.position.x - map_half_size;
+    const double origin_y = start_pose.position.y - map_half_size;
 
-    std::cout << "连接成功。发送一帧 0.2 m/s 前进指令，约 0.5 秒后由远端看门狗停车。\n";
-    if (car.send_vel_cmd(0.2) != rosmaster::ResponseCode::Success) {
-        std::cerr << "发送速度失败：" << car.last_error() << '\n';
-        car.terminate();
-        return 1;
-    }
+    Decision_tree decision;
+    double last_scan_time = latest_scan.received_at;
+    double last_status_time = 0.0;
+    TREE_ITEM last_action = NO_MEAN;
+    auto next_control = std::chrono::steady_clock::now();
 
-    bool moving = true;
-    const auto stop_at = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
-    rosmaster::OdomPose latest_pose = start_pose;
+    std::cout << "连续避障已启动：控制频率约 10 Hz，关闭地图窗口即可停车退出。\n";
+    std::cout << car.diagnose_text();
 
     while (view->is_open()) {
-        if (moving && std::chrono::steady_clock::now() >= stop_at) {
-            car.stop();
-            moving = false;
-            if (car.get_odom_pose(latest_pose) == rosmaster::ResponseCode::Success) {
-                std::cout << "起点到当前位移："
-                          << (latest_pose.position - start_pose.position).norm() << " m\n";
-            }
-        }
+        next_control += std::chrono::milliseconds(ROBOT_CONTROL_PERIOD_MS);
 
         rosmaster::OdomPose pose{};
-        rosmaster::LaserFrame scan{};
-        const auto odom_result = car.get_odom_pose(pose);
-        const auto scan_result = car.get_laser_frame(scan);
-        if (odom_result == rosmaster::ResponseCode::Success &&
-            scan_result == rosmaster::ResponseCode::Success) {
-            latest_pose = pose;
-            trace_scan(grid, scan, pose, laser_to_base, origin_x, origin_y);
+        if (car.get_odom_pose(pose) != rosmaster::ResponseCode::Success) {
+            car.stop();
+            std::cerr << "里程计数据不可用，停止控制。\n";
+            break;
+        }
+        if (steady_seconds_now() - pose.received_at > ROBOT_MAX_SENSOR_AGE_S) {
+            car.stop();
+            std::cerr << "里程计超过 0.5 秒未更新，停止控制。\n";
+            break;
+        }
+
+        rosmaster::LaserFrame new_scan{};
+        const auto scan_result = car.get_laser_frame(new_scan);
+        const bool has_new_scan = scan_result == rosmaster::ResponseCode::Success;
+        if (has_new_scan) {
+            latest_scan = std::move(new_scan);
+            last_scan_time = latest_scan.received_at;
+
+            trace_scan(local_map, latest_scan, pose, laser_to_base, origin_x, origin_y);
+            copy_local_map(local_map, display_map);
 
             rosmaster::MapMarker marker;
             int marker_x = 0;
@@ -172,13 +242,59 @@ int main(int argc, char** argv) {
                 marker.x = marker_x;
                 marker.y = marker_y;
             }
-            view->update(grid, marker);
-        } else if (!car.is_connected()) {
-            std::cerr << "小车连接中断：" << car.last_error() << '\n';
+            view->update(display_map, marker);
+        } else if (scan_result == rosmaster::ResponseCode::LossConnection || !car.is_connected()) {
+            car.stop();
+            std::cerr << "激光雷达连接中断：" << car.last_error() << '\n';
             break;
         }
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        const double scan_age = steady_seconds_now() - last_scan_time;
+        if (scan_age > ROBOT_MAX_SENSOR_AGE_S) {
+            car.stop();
+            std::cerr << "激光数据超过 0.5 秒未更新，已停车等待；当前数据诊断：\n"
+                      << car.diagnose_text();
+            break;
+        }
+
+        int robot_x = 0;
+        int robot_y = 0;
+        if (!world_to_cell(pose.position.x, pose.position.y,
+                           origin_x, origin_y, robot_x, robot_y)) {
+            car.stop();
+            std::cerr << "小车已驶出本地地图范围，停止控制。\n";
+            break;
+        }
+
+        const auto points = scan_points_in_base(latest_scan, laser_to_base);
+        const ObstacleClearance clearance = decision.Measure_clearance(points);
+        const TREE_ITEM action = decision.Make_decision(
+            local_map, robot_x, robot_y,
+            pose.position.x, pose.position.y, pose.yaw_rad,
+            clearance, has_new_scan, ROBOT_MAP_RESOLUTION_M);
+        const VelocityCommand command = decision.Command_for(action);
+        if (car.send_vel_cmd(command.vx, command.vy, command.wz) !=
+            rosmaster::ResponseCode::Success) {
+            car.stop();
+            std::cerr << "速度指令发送失败：" << car.last_error() << '\n';
+            break;
+        }
+
+        if (action != last_action ||
+            steady_seconds_now() - last_status_time >= ROBOT_STATUS_LOG_INTERVAL_S) {
+            const char* action_text = action == FORWARD ? "前进"
+                                    : action == TURN_LEFT ? "左转"
+                                    : action == TURN_RIGHT ? "右转"
+                                    : action == BACKWARD ? "倒车" : "停车";
+            std::cout << "决策：" << action_text
+                      << " | 前/左/右/后最近障碍："
+                      << clearance.front << " / " << clearance.left << " / "
+                      << clearance.right << " / " << clearance.rear << " m\n";
+            last_action = action;
+            last_status_time = steady_seconds_now();
+        }
+
+        std::this_thread::sleep_until(next_control);
     }
 
     car.stop();
@@ -188,14 +304,10 @@ int main(int argc, char** argv) {
 }
 
 /* 暂时停用原来的本地测试入口：
-#include "Sensor.h"
 #include "test.h"
-
 int main(void) {
     test_init();
-    while (1) {
-        test_loop();
-    }
+    while (1) test_loop();
     return 0;
 }
 */

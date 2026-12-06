@@ -40,7 +40,7 @@ if(BUILD_ROSMASTER)
     add_subdirectory(cpp)
 
     add_executable(MyExecutable main.cpp)
-    target_link_libraries(MyExecutable PRIVATE rosmaster::rosmaster)
+    target_link_libraries(MyExecutable PRIVATE robot_core rosmaster::rosmaster)
     if(BUILD_ROSMASTER_VIEW)
         target_link_libraries(MyExecutable PRIVATE rosmaster::view)
     else()

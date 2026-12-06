@@ -23,6 +23,7 @@ class Environmental_map
         Environmental_map(int x,int y);
         ~Environmental_map();
         GRID_STATE Read_map(int x,int y);
+        int Read_state(int x,int y) const;
         bool Write_map(int x,int y,GRID_STATE state);
         void Display(void);
         void input_data(int x,int y,int state);

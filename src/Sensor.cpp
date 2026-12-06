@@ -23,9 +23,9 @@ bool RoundQueue::EnQueue(RADAR x)
 {
 	if(this->fullQueue()) {
 		clog << "队列已满，数据被覆盖" << endl;
-		this->rear = (rear + 1)%BUFFER_LEN;
+		this->rear = (rear + 1) % BUFFER_LEN;
 		data_buffer[rear] = x;
-		this->front++;
+		this->front = (front + 1) % BUFFER_LEN;
 		return true;
 	}
 	this->rear = (rear + 1)%BUFFER_LEN;
@@ -54,6 +54,23 @@ bool RoundQueue::GetFront(RADAR &x)
 	return true;
 }
 
+bool RoundQueue::GetMinX(float &x) const
+{
+	if (rear == front)
+		return false;
+
+	int i = (front + 1) % BUFFER_LEN;
+	const int end = (rear + 1) % BUFFER_LEN;
+	x = data_buffer[i].x;
+	while (i != end)
+	{
+		if (data_buffer[i].x < x)
+			x = data_buffer[i].x;
+		i = (i + 1) % BUFFER_LEN;
+	}
+	return true;
+}
+
 void RoundQueue::Display(void)
 {
 	int i = front;
@@ -69,7 +86,7 @@ void RoundQueue::Display(void)
 
 int RoundQueue::Len(void)
 {
-	return (rear - front)%BUFFER_LEN;
+	return (rear - front + BUFFER_LEN) % BUFFER_LEN;
 }
 
 HistoryTrajectory::HistoryTrajectory()

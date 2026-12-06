@@ -67,6 +67,13 @@ Environmental_map::GRID_STATE Environmental_map::Read_map(int x, int y)
     return map[x][y];
 }
 
+int Environmental_map::Read_state(int x, int y) const
+{
+    if (!map || x < 0 || y < 0 || x >= x_size || y >= y_size)
+        return static_cast<int>(ERROR);
+    return static_cast<int>(map[x][y]);
+}
+
 bool Environmental_map::Write_map(int x, int y, GRID_STATE state)
 {
     if (x < 0 || y < 0)
