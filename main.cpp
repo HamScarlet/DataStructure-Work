@@ -17,6 +17,7 @@
 
 namespace {
 
+// 将世界坐标离散化为二维栅格下标，同时判定是否落在地图内。
 bool world_to_cell(double world_x, double world_y,
                    double origin_x, double origin_y,
                    int& cell_x, int& cell_y) {
@@ -30,11 +31,12 @@ bool set_local_cell(Environmental_map& map, int x, int y, int state) {
     if (x < 0 || x >= ROBOT_MAP_SIZE_CELLS ||
         y < 0 || y >= ROBOT_MAP_SIZE_CELLS) {
         return false;
-    }
+    } 
     map.input_data(x, y, state);
     return true;
 }
 
+// 把全周雷达回波转换到里程计坐标系，再用射线更新二维占据栅格。
 void trace_scan(Environmental_map& map,
                 const rosmaster::LaserFrame& scan,
                 const rosmaster::OdomPose& pose,
@@ -52,24 +54,52 @@ void trace_scan(Environmental_map& map,
 
     for (std::size_t i = 0; i < scan.ranges.size(); ++i) {
         const double range = scan.ranges[i];
-        if (!std::isfinite(range) || range < scan.range_min || range > scan.range_max) {
+        const bool has_return = std::isfinite(range) &&
+                                range >= scan.range_min && range <= scan.range_max;
+        const bool no_return = std::isinf(range) && range > 0.0 &&
+                               std::isfinite(scan.range_max) &&
+                               scan.range_max >= scan.range_min;
+        if (!has_return && !no_return) {
             continue;
         }
 
+        // 有效回波在实测位置结束；+inf 表示量程内无回波，只把到最大量程的射线标为空闲。
+        const double ray_length = has_return ? range : scan.range_max;
         const double angle = scan.angle_at(i);
         const rosmaster::Vector3 point_laser{
-            range * std::cos(angle), range * std::sin(angle), 0.0};
+            ray_length * std::cos(angle), ray_length * std::sin(angle), 0.0};
         const rosmaster::Vector3 point_base = laser_to_base.apply(point_laser);
         const double world_x = pose.position.x + cos_yaw * point_base.x - sin_yaw * point_base.y;
         const double world_y = pose.position.y + sin_yaw * point_base.x + cos_yaw * point_base.y;
 
-        int end_x = 0;
-        int end_y = 0;
-        if (!world_to_cell(world_x, world_y, origin_x, origin_y, end_x, end_y)) {
-            continue;
-        }
+        const double end_cell_x = (world_x - origin_x) / ROBOT_MAP_RESOLUTION_M;
+        const double end_cell_y = (world_y - origin_y) / ROBOT_MAP_RESOLUTION_M;
+        const bool endpoint_in_map = end_cell_x >= 0.0 &&
+            end_cell_x < ROBOT_MAP_SIZE_CELLS && end_cell_y >= 0.0 &&
+            end_cell_y < ROBOT_MAP_SIZE_CELLS;
 
-        // Bresenham ray: cells before the return are free; the return is occupied.
+        // 雷达最大量程大于当前局部地图半径。把越界射线裁剪到地图边缘，
+        // 否则整束数据会被丢弃，地图边缘附近长期保持未知。
+        double clip_fraction = 1.0;
+        const auto clip_axis = [&](double start, double end) {
+            const double delta = end - start;
+            if (delta < 0.0)
+                clip_fraction = std::min(clip_fraction, (0.0 - start) / delta);
+            else if (delta > 0.0)
+                clip_fraction = std::min(clip_fraction,
+                    (ROBOT_MAP_SIZE_CELLS - 1.0 - start) / delta);
+        };
+        clip_axis(robot_x, end_cell_x);
+        clip_axis(robot_y, end_cell_y);
+        clip_fraction = std::clamp(clip_fraction, 0.0, 1.0);
+        const int end_x = std::clamp(static_cast<int>(std::lround(
+            robot_x + (end_cell_x - robot_x) * clip_fraction)),
+            0, ROBOT_MAP_SIZE_CELLS - 1);
+        const int end_y = std::clamp(static_cast<int>(std::lround(
+            robot_y + (end_cell_y - robot_y) * clip_fraction)),
+            0, ROBOT_MAP_SIZE_CELLS - 1);
+
+        // Bresenham 直线遍历：用整数误差项逐格推进，沿途清空，地图内回波端点标为占据。
         int x = robot_x;
         int y = robot_y;
         const int dx = std::abs(end_x - robot_x);
@@ -79,7 +109,7 @@ void trace_scan(Environmental_map& map,
         int error = dx + dy;
 
         while (x != end_x || y != end_y) {
-            set_local_cell(map, x, y, 2);  // free
+            set_local_cell(map, x, y, 2);  // 空闲格
             const int doubled_error = 2 * error;
             if (doubled_error >= dy) {
                 error += dy;
@@ -90,10 +120,14 @@ void trace_scan(Environmental_map& map,
                 y += sy;
             }
         }
-        set_local_cell(map, end_x, end_y, 1);  // occupied
+        if (has_return && endpoint_in_map)
+            set_local_cell(map, end_x, end_y, 1);  // 地图内有效回波
+        else
+            set_local_cell(map, end_x, end_y, 2);  // 无回波端点或裁剪后的边界格
     }
 }
 
+// 顺序遍历二维栅格，将内部枚举值映射为可视化状态，耗时 O(宽×高)。
 void copy_local_map(Environmental_map& local_map, rosmaster::GridMap& display_map) {
     for (int y = 0; y < ROBOT_MAP_SIZE_CELLS; ++y) {
         for (int x = 0; x < ROBOT_MAP_SIZE_CELLS; ++x) {
@@ -108,13 +142,12 @@ void copy_local_map(Environmental_map& local_map, rosmaster::GridMap& display_ma
 
 std::vector<RADAR> scan_points_in_base(const rosmaster::LaserFrame& scan,
                                        const rosmaster::Transform& laser_to_base) {
+    // 用动态顺序表保存有效扫描点，预留整帧容量以减少扩容。
     std::vector<RADAR> points;
     points.reserve(scan.ranges.size());
     for (std::size_t i = 0; i < scan.ranges.size(); ++i) {
         const double range = scan.ranges[i];
-        // LaserScan commonly uses +infinity for a beam with no return inside
-        // its range. Keep that beam at range_max so an open corridor is not
-        // mistaken for missing front coverage (which makes the planner stop).
+        // 正无穷表示量程内无回波，用最大量程参与净空统计，保留该束的覆盖信息。
         const double measured_range = std::isinf(range) && range > 0.0
             ? scan.range_max : range;
         if (!std::isfinite(measured_range) || measured_range < scan.range_min ||
@@ -155,7 +188,7 @@ double steady_seconds_now() {
 }  // namespace
 
 int main(int argc, char** argv) {
-    const std::string ip = argc > 1 ? argv[1] : "192.168.51.129";
+    const std::string ip = argc > 1 ? argv[1] : "192.168.50.244";
 
 #ifdef _WIN32
     std::system("chcp 65001");
@@ -209,6 +242,7 @@ int main(int argc, char** argv) {
     std::cout << "连续避障已启动：控制频率约 10 Hz，关闭地图窗口即可停车退出。\n";
     std::cout << car.diagnose_text();
 
+    // 周期性处理传感器数据、新帧建图和避障决策，再续发底盘速度指令。
     while (view->is_open()) {
         next_control += std::chrono::milliseconds(ROBOT_CONTROL_PERIOD_MS);
 

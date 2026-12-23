@@ -1,9 +1,7 @@
 #include "algorithm_practice.h"
 
 /*
-// Test/demo entry point, intentionally disabled. The reusable implementations
-// are in Include/algorithm_practice.h; this file can be turned into a test
-// driver when sample input files or a test framework are added.
+// 本地演示入口当前禁用。示例依次调用双栈、串解析、最短路径和点云排序。
 
 #include <iostream>
 

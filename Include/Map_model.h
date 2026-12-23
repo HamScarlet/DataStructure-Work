@@ -3,6 +3,7 @@
 
 #define MAX_FLOOR       15
 
+// 二维占据栅格，按 map[x][y] 存储单元状态；有效下标可直接索引。
 class Environmental_map
 {
     typedef enum{
@@ -29,6 +30,7 @@ class Environmental_map
         void input_data(int x,int y,int state);
 };
 
+// 多楼层原型。每层一张二维栅格，按楼层、x、y 组织成逻辑三维结构。
 class Multiply_building{
     int story;
     Environmental_map floor[MAX_FLOOR];

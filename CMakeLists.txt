@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Core modules shared by the integrated application.
+# 实车程序共用的数据结构模块：传感器缓存、栅格、避障决策和地标字典。
 add_library(robot_core STATIC
     src/Sensor.cpp
     src/Map_model.cpp
@@ -21,7 +21,7 @@ target_include_directories(robot_core
         "${PROJECT_SOURCE_DIR}/test"
 )
 
-# Header-only algorithms extracted from the other team's practice file.
+# 课程单项算法以头文件提供，包括双栈、串解析、最短路径和快速排序。
 add_library(AlgorithmPractice INTERFACE)
 target_include_directories(AlgorithmPractice
     INTERFACE "${PROJECT_SOURCE_DIR}/Include"
@@ -30,8 +30,7 @@ target_sources(AlgorithmPractice
     INTERFACE "${PROJECT_SOURCE_DIR}/Include/algorithm_practice.h"
 )
 
-# The main system-chain demo uses both the ROS client and its map window.
-# Dependencies are fetched by cpp/CMakeLists.txt during configuration.
+# 主程序连接 ROS 客户端和地图窗口，ROS 依赖由 cpp 子项目配置。
 option(BUILD_ROSMASTER "Build the ROSMASTER C++ client and main demo" ON)
 option(BUILD_ROSMASTER_VIEW "Build the ROS map window" ON)
 

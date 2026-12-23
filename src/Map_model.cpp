@@ -14,6 +14,7 @@ inline Environmental_map::GRID_STATE** Environmental_map::Generate_map(int x, in
         return nullptr;
     }
 
+    // 动态分配二维数组，值初始化让新栅格默认为未知。
     GRID_STATE** new_map = nullptr;
     int allocated_rows = 0;
     try
@@ -96,6 +97,7 @@ bool Environmental_map::Write_map(int x, int y, GRID_STATE state)
     {
         const int new_x_size = (x >= x_size) ? x + 1 : x_size;
         const int new_y_size = (y >= y_size) ? y + 1 : y_size;
+        // 超出现有容量时重新分配，逐格复制原地图后再切换存储区。
         GRID_STATE** expanded_map = Generate_map(new_x_size, new_y_size);
         if (!expanded_map)
             return false;
@@ -114,6 +116,7 @@ bool Environmental_map::Write_map(int x, int y, GRID_STATE state)
     return true;
 }
 
+// 按 y 逐行、x 逐列走访二维数组，将状态映射为可读文本。
 void Environmental_map::Display(void)
 {
     if (!map)
@@ -165,6 +168,7 @@ Multiply_building::Multiply_building()
 }
 
 
+// 楼层编号从 1 开始，使用 f - 1 定位楼层记录。
 int Multiply_building::switch_floor(int f)
 {
     if(checked_story[f-1] == false) 

@@ -33,6 +33,7 @@ Decision_tree decision;
 DataLocation location;
 #endif
 
+// 初始化本地调试数据，循环队列分支尝试将样本填入缓冲区。
 void test_init(void)
 {
     #ifdef __WIN32
@@ -57,6 +58,7 @@ void test_init(void)
     cout << "初始化成功" << endl;
 }
 
+// 各调试分支分别演示队列与链表、二维数组、决策树和哈希查找。
 void test_loop(void)
 {
     if(clock() - tick > 1000)
@@ -107,6 +109,7 @@ void test_loop(void)
 }
 
 #if SENSOR_DEBUG
+// 生成固定长度的顺序样本，供循环队列演示使用。
 void Generate_data(void)
 {
     cout << "仿真数据： " << endl;

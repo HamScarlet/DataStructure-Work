@@ -10,7 +10,7 @@
 
 namespace algorithm_practice {
 
-// Action history with undo/redo support.
+// 课程单项算法。动作历史采用两个定长顺序栈实现撤销与重做。
 constexpr std::size_t kMaxStackSize = 100;
 
 enum class RobotAction {
@@ -33,6 +33,7 @@ inline const char* action_name(RobotAction action) {
 struct ActionStack {
     std::array<RobotAction, kMaxStackSize> undo_stack{};
     std::array<RobotAction, kMaxStackSize> redo_stack{};
+    // 栈顶为 -1 表示空栈，压栈和弹栈均只移动栈顶下标。
     int undo_top = -1;
     int redo_top = -1;
 };
@@ -42,10 +43,11 @@ inline bool do_action(ActionStack& stack, RobotAction action) {
         return false;
     }
     stack.undo_stack[++stack.undo_top] = action;
-    stack.redo_top = -1;
+    stack.redo_top = -1;  // 执行新动作后丢弃旧的重做分支。
     return true;
 }
 
+// 撤销与重做都是一次出栈和一次入栈，耗时 O(1)。
 inline bool undo_action(ActionStack& stack, RobotAction& action) {
     if (stack.undo_top < 0 || stack.redo_top >= static_cast<int>(kMaxStackSize) - 1) {
         return false;
@@ -64,7 +66,7 @@ inline bool redo_action(ActionStack& stack, RobotAction& action) {
     return true;
 }
 
-// Accumulates bytes between '#' (start) and ';' (end) markers.
+// 串处理：逐字节更新字符串缓冲，遇 '#' 清空，遇 ';' 输出当前指令。
 constexpr std::size_t kMaxSerialCommandLength = 255;
 
 struct SerialParser {
@@ -87,7 +89,7 @@ inline bool feed_byte(SerialParser& parser, char byte, std::string& command) {
     return false;
 }
 
-// Dijkstra path finding on a fixed 10x10 grid. A cell value of 1 is blocked.
+// 图建模：将 10×10 栅格隐式表示为四邻接图，可通行边的权重为 1。
 constexpr int kMapWidth = 10;
 constexpr int kMapHeight = 10;
 constexpr int kInfinity = std::numeric_limits<int>::max();
@@ -99,6 +101,7 @@ struct Position {
     int y = 0;
 };
 
+// 两张按顶点编号索引的顺序表保存最短距离与前驱，供路径回溯。
 struct DijkstraResult {
     std::array<int, kMapWidth * kMapHeight> distance{};
     std::array<int, kMapWidth * kMapHeight> previous{};
@@ -108,6 +111,7 @@ inline bool in_bounds(Position p) {
     return p.x >= 0 && p.x < kMapWidth && p.y >= 0 && p.y < kMapHeight;
 }
 
+// 用行主序把二维栅格坐标编码为一维顶点编号。
 inline int position_id(Position p) {
     return p.y * kMapWidth + p.x;
 }
@@ -116,6 +120,7 @@ inline Position id_position(int id) {
     return Position{id % kMapWidth, id / kMapWidth};
 }
 
+// Dijkstra：线性选取未确定的最短距离顶点，再松弛其邻边，耗时 O(V²)。
 inline bool dijkstra(const Grid& grid, Position start, DijkstraResult& result) {
     if (!in_bounds(start) || grid[start.y][start.x] == 1) {
         return false;
@@ -169,6 +174,7 @@ inline bool find_path(const DijkstraResult& result, Position target,
     if (result.distance[id] == kInfinity) {
         return false;
     }
+    // 沿前驱从终点回溯，再反转为起点到终点的路径。
     while (id >= 0) {
         path.push_back(id_position(id));
         id = result.previous[id];
@@ -177,7 +183,7 @@ inline bool find_path(const DijkstraResult& result, Position target,
     return !path.empty();
 }
 
-// Quicksort lidar samples by increasing distance.
+// 点云预处理：对顺序容器中的点按距离原地快速排序。
 struct LidarPoint {
     float angle = 0.0f;
     float distance = 0.0f;
@@ -189,6 +195,7 @@ inline void quick_sort_lidar(std::vector<LidarPoint>& points, int left, int righ
     }
     int i = left;
     int j = right;
+    // 以中间点距离为基准，左右指针相向划分后递归处理子区间。
     const float pivot = points[left + (right - left) / 2].distance;
     while (i <= j) {
         while (points[i].distance < pivot) ++i;

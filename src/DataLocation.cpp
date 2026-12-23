@@ -9,6 +9,7 @@ DataLocation::DataLocation()
     }
 }
 
+// 对字符串逐字符累乘并取模，计算其哈希桶下标。
 int DataLocation::hash(string s)
 {
     int hash_val=1,i=0;
@@ -23,6 +24,7 @@ int DataLocation::hash(string s)
     return hash_val;
 }
 
+// 链地址法：顺序查找桶内同名地标，找到则覆盖，否则在链尾追加。
 int DataLocation::Add_node(LANDMARK landmark)
 {
     string key = landmark.name;
@@ -43,6 +45,7 @@ int DataLocation::Add_node(LANDMARK landmark)
     return index;
 }
 
+// 查找只遍历目标桶。未命中时创建高度为 0 的默认地标。
 LANDMARK DataLocation::Find_node(string s)
 {
     int index = hash(s);

@@ -22,9 +22,10 @@ typedef struct hash_node{
 }HASH_NODE;
 
 
+// 地标字典，使用名称字符串为键。数组定位桶，桶内用单链表处理冲突。
 class DataLocation
 {
-    HASH_NODE *hash_table[HASH_LEN] = {0};
+    HASH_NODE *hash_table[HASH_LEN] = {0};  // 每个槽位保存对应链表的头结点。
 
     int hash(string s);
 

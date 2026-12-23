@@ -26,13 +26,14 @@ typedef enum{
     NO_MEAN
 }TREE_ITEM;
 
+// 雷达全周按角度分桶，扇区数组记录最近距离和是否有可用数据。
 struct ObstacleClearance {
     double front = 0.0;
     double left = 0.0;
     double right = 0.0;
     double rear = 0.0;
-    std::array<double, 8> sector_clearance{};
-    std::array<bool, 8> sector_seen{};
+    std::array<double, ROBOT_SCAN_SECTOR_COUNT> sector_clearance{};
+    std::array<bool, ROBOT_SCAN_SECTOR_COUNT> sector_seen{};
     bool front_seen = false;
     bool left_seen = false;
     bool right_seen = false;
@@ -45,6 +46,7 @@ struct VelocityCommand {
     double wz = 0.0;
 };
 
+// 决策二叉树的层序表，NO_MEAN 保留空位以维持父子下标关系。
 TREE_ITEM const Condition_table[] = {               BLOCKED,
                                         FORWARD,           GOAL_REACHED,
                                     NO_MEAN,    NO_MEAN, LEFT_CLEAR,        STOP,
@@ -80,6 +82,7 @@ class Decision_tree{
     TREE_ITEM Check_condition(bitree *condition);
 
 private:
+    // 联机控制在多个周期之间保存状态，用有限状态机执行避障和脱困。
     enum class EscapePhase {
         Normal,
         Reverse,
@@ -104,9 +107,10 @@ private:
     bool prefer_left_ = true;
     bool have_last_region_ = false;
     int last_region_key_ = -1;
-    std::unordered_map<int, int> region_visits_;
+    std::unordered_map<int, int> region_visits_;  // 用哈希表记录区域编号到进入次数的映射。
 };
 
+// 二维 KD 树原型：已实现点云插入，近邻查询和障碍聚类为预留功能。
 class KD_Tree{
     typedef struct tree_node{
         RADAR data;
@@ -129,9 +133,6 @@ class KD_Tree{
     public:
     KD_Tree();
     void Add_data(RADAR);
-    //设置阈值，最小距离大于阈值则判定为新的障碍物
-    //求距离最近的n个点
-    //求n个点的最多归属
 };
 
 #endif
